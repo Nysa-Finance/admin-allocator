@@ -56,11 +56,16 @@ const changed = computed(() => (data.value?.allocations ?? []).filter((a) => wei
 const changes = () => Object.fromEntries(changed.value.map((a) => [a.reserve, weightOf(a)]))
 
 // An estimate: the program splits by weight, the unallocated weight keeps its part idle, caps cut the excess.
+// The wallet that signs: the connected one if the vault knows it, else the allocation admin, so that a missing balance
+// shows before Phantom is even open.
+const signer = computed(() => (role.value ? session.address : data.value?.allocationAdmin))
 const funds = ref(null)
-watch(
-  () => session.address,
-  async (wallet) => (funds.value = wallet && (await call(`/api/status?wallet=${wallet}`).catch(() => null))),
-)
+watch([signer, data], async ([wallet]) => {
+  funds.value = null
+  if (!wallet) return
+  const out = await call(`/api/status?wallet=${wallet}`).catch(() => null)
+  if (wallet === signer.value) funds.value = out
+})
 const rows = computed(() => {
   const d = data.value
   if (!d) return []
@@ -186,14 +191,38 @@ const signed = (v) => (v > -0.005 ? '+' : '−') + usdFull(Math.abs(v))
   </div>
 
   <p v-if="loadError" class="ad-warn" role="alert">{{ loadError }}</p>
-  <p v-if="role && funds && (!funds.token || !funds.sol)" class="ad-warn ad-funds" role="alert">
-    This wallet has {{ funds.sol ? '' : 'no SOL for fees' }}{{ !funds.sol && !funds.token ? ' and ' : ''
-    }}{{ funds.token ? '' : `no ${data?.symbol}` }}.
-    {{ funds.token ? '' : `Send it a few cents of ${data?.symbol}: moving funds charges the signer the rounding.` }}
-  </p>
   <div v-if="!data" class="ad-card"><span class="n-skel" /></div>
 
   <template v-else>
+    <section class="ad-card ad-wallet" aria-label="Signing wallet">
+      <div class="ad-row">
+        <div>
+          <div class="ad-label">{{ role === 'vault admin' ? 'Vault admin wallet' : 'Allocation admin wallet' }}</div>
+          <a class="ad-addr n-num" :href="`https://solscan.io/account/${signer}`" target="_blank" rel="noopener"
+            >{{ signer }} ↗</a
+          >
+        </div>
+        <div class="ad-balances n-num">
+          <div><span class="ad-label">SOL for fees</span>{{ funds ? funds.sol.toFixed(4) : '—' }}</div>
+          <div>
+            <span class="ad-label">{{ data.symbol }} for rounding</span
+            ><span :class="{ 'ad-amber': funds && !funds.token }">{{ funds ? funds.token.toFixed(2) : '—' }}</span>
+          </div>
+        </div>
+      </div>
+      <p v-if="funds && !funds.sol" class="ad-warn" role="alert">No SOL: this wallet cannot pay any fee.</p>
+      <p v-if="funds && !funds.token" class="ad-warn" role="alert">
+        No {{ data.symbol }}: send it a few cents, or some fund moves will fail. Weight changes still work.
+      </p>
+      <p v-if="role !== 'vault admin'" class="ad-label ad-can">
+        Can change the weights of the markets below and move funds. Cannot add markets, change the unallocated weight,
+        fees or admins.
+      </p>
+      <p v-if="session.address && role === ''" class="ad-warn" role="alert">
+        Phantom is on another wallet: switch it to the one above.
+      </p>
+    </section>
+
     <div class="ad-stats">
       <div class="ad-card">
         <div class="ad-label">Total in vault</div>
@@ -208,10 +237,6 @@ const signed = (v) => (v > -0.005 ? '+' : '−') + usdFull(Math.abs(v))
         <div class="ad-label">Unallocated weight</div>
         <div class="ad-big">{{ data.unallocatedWeight }}</div>
         <div class="ad-label">only the vault admin can change it</div>
-      </div>
-      <div class="ad-card">
-        <div class="ad-label">Allocation admin</div>
-        <div class="ad-big n-num">{{ short(data.allocationAdmin, 4, 4) }}</div>
       </div>
     </div>
 
@@ -513,9 +538,21 @@ button:disabled {
   font-size: 12px;
   color: var(--n-amber);
 }
-.ad-funds {
-  margin: 0 0 16px;
-  font-size: 13px;
+.ad-wallet {
+  margin-bottom: 12px;
+}
+.ad-addr {
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.ad-balances {
+  display: flex;
+  gap: 28px;
+  font-size: 18px;
+  font-weight: 600;
+}
+.ad-can {
+  margin-top: 10px;
 }
 .ad-green {
   color: var(--n-green);
