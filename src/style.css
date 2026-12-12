@@ -1,0 +1,112 @@
+/* Copied from the main app's src/style.css */
+:root {
+  --ink: #0a0a0a;
+  --mute: #6a6a6a;
+  --faint: #9a9a9a;
+  --paper: #fff;
+  --paper-2: #faf8f6;
+  --line: rgba(10, 10, 10, 0.08);
+  --m1: #ec008c;
+  --m2: #f94075;
+  --m3: #fc6767;
+  --grad: linear-gradient(135deg, #ec008c 0%, #f94075 55%, #fc6767 100%);
+  --display: 'Poppins', sans-serif;
+  --serif: 'Instrument Serif', Georgia, serif;
+  --mono: 'JetBrains Mono', monospace;
+  --sans: 'Inter', sans-serif;
+
+  --n-bg: #000;
+  --n-bg-2: #111;
+  --n-bg-3: #1c1c1c;
+  --n-line: #262626;
+  --n-line-2: #404040;
+  --n-hair: #1a1a1a;
+  --n-text: #fff;
+  --n-text-2: #ccc;
+  --n-text-3: #a3a3a3;
+  --n-text-4: #808080;
+  --n-pink: #f5289b; /* text, lines and focus; fills use --m1 */
+  --n-green: #3ddc84;
+  --n-amber: #e8b339;
+  --n-red: #ff5d5d;
+  --n-grad: var(--grad);
+  --n-max: 1400px;
+  color-scheme: dark;
+}
+*,
+*::before,
+*::after {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+a {
+  color: inherit;
+  text-decoration: inherit;
+}
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+}
+button {
+  cursor: pointer;
+}
+body {
+  background: var(--n-bg);
+  color: var(--n-text);
+  font-family: Poppins, sans-serif;
+  font-weight: 400;
+  line-height: 1.5;
+} /* 300 only at 14px and up (design system) */
+.serif {
+  font-family: var(--serif);
+  font-style: italic;
+  font-weight: 400;
+}
+.n-btn-grad {
+  padding: 10px 22px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #fff;
+  background: var(--grad);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition:
+    filter 0.15s,
+    box-shadow 0.2s;
+}
+.n-h1 {
+  font-family: var(--serif);
+  font-style: italic;
+  font-weight: 400;
+  font-size: 40px;
+  line-height: 1.1;
+  margin-bottom: 6px;
+}
+.n-num {
+  font-variant-numeric: tabular-nums;
+}
+.n-skel {
+  display: inline-block;
+  height: 1em;
+  min-width: 46px;
+  border-radius: 3px;
+  background: #161616;
+  animation: n-pulse 1.4s ease-in-out infinite;
+  vertical-align: middle;
+}
+@keyframes n-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
